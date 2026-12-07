@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Salud & Gestión Documental - DevOps</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">🏥 Portal de Salud & Catálogo Documental</div>
+        <div class="status-badge" id="service-status">cargando estado...</div>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <h2>Reserva de Horas Médicas</h2>
+            <form id="appointment-form">
+                <div class="form-group">
+                    <label for="patient-name">Nombre del Paciente:</label>
+                    <input type="text" id="patient-name" required placeholder="Ej. Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="specialty">Especialidad:</label>
+                    <select id="specialty">
+                        <option value="medicina-general">Medicina General</option>
+                        <option value="pediatria">Pediatría</option>
+                        <option value="cardiologia">Cardiología</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="date">Fecha de Atención:</label>
+                    <input type="date" id="date" required>
+                </div>
+                <button type="submit" class="btn">Confirmar Reserva</button>
+            </form>
+            <div id="booking-msg" class="alert hidden"></div>
+        </section>
+
+        <section class="card">
+            <h2>Catálogo Documental Administrativo</h2>
+            <div id="docs-list" class="docs-grid">
+                <p>Cargando catálogo desde la API interna...</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        fetch('/health')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('service-status');
+                if (data.status === 'healthy') {
+                    badge.textContent = '● Servicio API Online (Healthy)';
+                    badge.classList.add('online');
+                }
+            })
+            .catch(() => {
+                const badge = document.getElementById('service-status');
+                badge.textContent = '● Servicio Offline';
+                badge.classList.add('offline');
+            });
+
+        fetch('/api/documentos')
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('docs-list');
+                if (data.documentos) {
+                    container.innerHTML = data.documentos.map(doc => `
+                        <div class="doc-card">
+                            <h3>${doc.titulo}</h3>
+                            <p><strong>Categoría:</strong> ${doc.categoria}</p>
+                            <span class="badge-tag">${doc.estado}</span>
+                        </div>
+                    `).join('');
+                }
+            })
+            .catch(err => {
+                document.getElementById('docs-list').innerHTML = '<p>Error al cargar documentos desde la API interna.</p>';
+            });
+
+        document.getElementById('appointment-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('booking-msg');
+            msg.textContent = '✅ Reserva médica procesada con éxito.';
+            msg.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Secretos y variables de entorno
+.env
+*.env
+*.pem
+*.key
+
+# Registros de ejecucion y temporales
+*.log
+logs/
+.DS_Store
+Thumbs.db
+
+# Dependencias e intermedios
+node_modules/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/

@@ -1,0 +1,112 @@
+name: CI Pipeline & Simulated Deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # =========================================================================
+  # JOB 1: Validaciones de IaC, Build, Testing de Endpoints y Deploy Simulado
+  # =========================================================================
+  ci-build-and-test:
+    name: Build, Validacion y Pruebas de Endpoints
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Obtencion del codigo fuente desde el repositorio Git
+      - name: Descargar codigo fuente (Checkout)
+        uses: actions/checkout@v4
+
+      # Step 2: Validacion declarativa de la Infraestructura como Codigo (IaC)
+      - name: Validar sintaxis y estructura de compose.yaml
+        run: |
+          echo "=== Validando sintaxis de compose.yaml ==="
+          cp .env.example .env
+          docker compose config
+
+      # Step 3: Construcción automatizada de las imágenes Docker (Build)
+      - name: Construir imagenes de contenedor (Frontend & API)
+        run: |
+          echo "=== Construyendo imágenes de contenedor ==="
+          docker compose build
+
+      # Step 4: Levantamiento del entorno contenerizado local simulado
+      - name: Iniciar servicios en segundo plano
+        run: |
+          echo "=== Levantando servicios con Docker Compose ==="
+          docker compose up -d
+          echo "Esperando inicializacion de servicios..."
+          sleep 10
+          docker compose ps
+
+      # Step 5: Prueba automatizada 1 - Verificacion del endpoint /health
+      - name: Probar endpoint de monitoreo (/health)
+        run: |
+          echo "=== Verificando disponibilidad de salud de la API ==="
+          curl --fail --retry 5 --retry-delay 3 --retry-connrefused http://localhost:8080/health || \
+          (docker compose logs && exit 1)
+
+      # Step 6: Prueba automatizada 2 - Verificación del endpoint contextual /api/documentos
+      - name: Probar endpoint contextual de catalogo (/api/documentos)
+        run: |
+          echo "=== Verificando respuesta de catalogo de documentos ==="
+          RESPONSE=$(curl --fail -s http://localhost:8080/api/documentos)
+          echo "Respuesta obtenida: $RESPONSE"
+          echo "$RESPONSE" | grep -q "documentos" || (echo "Error: Respuesta invalida" && exit 1)
+
+      # Step 7: Limpieza y detención del entorno de pruebas
+      - name: Detener entorno de pruebas local
+        if: always()
+        run: |
+          echo "=== Limpiando contenedores de prueba ==="
+          docker compose down -v
+
+      # Step 8: Etapa de Despliegue Simulado (Deploy Simulado)
+      - name: Simular despliegue controlado (Deploy)
+        run: |
+          echo "=== ETAPA DE DESPLIEGUE SIMULADO (DEPLOY) ==="
+          echo "Status: Pruebas de endpoints e IaC superadas con éxito."
+          echo "Accion: La versión validada está lista para ser empaquetada y desplegada."
+          echo "Comando simulado: docker compose -f compose.yaml up -d --no-build"
+          echo "Despliegue simulado finalizado correctamente sin publicaciones externas."
+
+  # =========================================================================
+  # JOB 2: Practica Complementaria DevSecOps (Escaneo de Vulnerabilidades)
+  # =========================================================================
+  security-vulnerability-scan:
+    name: DevSecOps - Escaneo de Vulnerabilidades (Opcional)
+    runs-on: ubuntu-latest
+    needs: ci-build-and-test
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Construir imagenes para escaneo
+        run: |
+          docker build -t frontend:security-test ./frontend
+          docker build -t api:security-test ./api
+
+      # Escaneo de vulnerabilidades en la imagen Frontend (Nginx:alpine)
+      - name: Escanear vulnerabilidades en imagen Frontend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'frontend:security-test'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      # Escaneo de vulnerabilidades en la imagen API (Python Flask)
+      - name: Escanear vulnerabilidades en imagen API
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'api:security-test'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'

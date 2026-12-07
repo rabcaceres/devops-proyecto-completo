@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "titulo": "Manual de Procedimientos Administrativos 2026",
+    "categoria": "Normativa",
+    "estado": "Vigente"
+  },
+  {
+    "id": 2,
+    "titulo": "Protocolo de Gestión de Solicitudes Internas",
+    "categoria": "Operaciones",
+    "estado": "Vigente"
+  },
+  {
+    "id": 3,
+    "titulo": "Guía de Seguridad y DevSecOps",
+    "categoria": "Tecnología",
+    "estado": "Vigente"
+  }
+]
